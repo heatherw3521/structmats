@@ -17,7 +17,8 @@ classdef test_hss < matlab.unittest.TestCase
 %   8.  Transpose H.' and H'
 %   9.  HSS x HSS multiply H1*H2
 %   10. Regressions: size/end, indexing, input checks, weight checks
-%   11. Arithmetic: -H, H1 +/- H2, compress, products, B/H, single leaf
+%   11. Arithmetic: -H, H1 +/- H2, compress, products (and their tolerance),
+%       B/H, single leaf
 %
 % Needs hss_examples/lib (added automatically by the TestClassSetup method).
 %
@@ -1910,6 +1911,45 @@ classdef test_hss < matlab.unittest.TestCase
             tc.verifyLessThanOrEqual(r(G), r(G1) + 2, 'H^3 must be recompressed');
             b = randn(n, 1);
             tc.verifyLessThan(norm(P \ b - A3 \ b) / norm(A3 \ b), tc.LOOSE_TOL, 'H^3 \\ b');
+        end
+
+        function test_product_tolerance(tc)
+            % mtimes(H1, H2, tol) recompresses the product at tol instead of
+            % 1e-12: the two-argument form is unchanged, a looser tolerance
+            % lowers the ranks at the cost of accuracy, and tol = 1e-15 keeps
+            % the product of the two HSS matrices accurate to roundoff, as
+            % needed when the product is factored (e.g. a Gram matrix H*H')
+            n = 256; x = (1:n)'/n;
+            A = 1 ./ (x + x' + 0.5) + n*eye(n);
+            H = tc.build(A);
+            Ah = full(H); P0 = Ah*Ah;
+            err = @(P) norm(full(P) - P0) / norm(P0);
+            r = @(G) max(cellfun(@(u) size(u, 2), G.U{end}));
+            P = H*H; P6 = mtimes(H, H, 1e-6); P15 = mtimes(H, H, 1e-15);
+            tc.verifyEqual(full(mtimes(H, H, 1e-12)), full(P), 'mtimes(H1, H2, 1e-12) must equal H1*H2');
+            tc.verifyLessThan(r(hss_to_generators(P6)), r(hss_to_generators(P)), ...
+                'a looser tolerance must lower the ranks');
+            tc.verifyLessThan(err(P6), 1e-4, 'mtimes(H, H, 1e-6)');
+            tc.verifyLessThan(err(P15), 1e-13, 'mtimes(H, H, 1e-15) must be accurate to roundoff');
+            tc.verifyLessThan(err(P15), err(P6), 'the tighter tolerance must be more accurate');
+            % the Gram matrix of a wide complex matrix
+            B = tc.cauchy(64, 160) + 1i*tc.cauchy(64, 160);
+            Hb = tc.build(B); Bh = full(Hb);
+            G = mtimes(Hb, Hb', 1e-15);
+            tc.verifyLessThan(norm(full(G) - Bh*Bh') / norm(Bh*Bh'), 1e-13, 'mtimes(H, H'', 1e-15)');
+            tc.verifyEqual(size(G), [64, 64], 'H*H'' of a 64 x 160 matrix must be 64 x 64');
+            tc.verifyHssStructure(G);
+        end
+
+        function test_product_tolerance_checks(tc)
+            n = 64;
+            H = tc.build(tc.spd(n));
+            tc.verifyError(@() mtimes(H, H, 1), 'hss:mtimes:tol', 'tol outside [0, 1) must error');
+            tc.verifyError(@() mtimes(H, H, -1e-3), 'hss:mtimes:tol', 'a negative tol must error');
+            tc.verifyError(@() mtimes(H, H, [1e-3, 1e-4]), 'hss:mtimes:tol', 'tol must be a scalar');
+            tc.verifyError(@() mtimes(H, randn(n, 1), 1e-15), 'hss:mtimes:tol', ...
+                'a tolerance with a dense factor must error');
+            tc.verifyError(@() mtimes(2, H, 1e-15), 'hss:mtimes:tol', 'a tolerance with a scalar must error');
         end
 
         function test_compress_tolerance(tc)

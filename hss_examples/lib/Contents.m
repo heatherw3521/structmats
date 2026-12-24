@@ -14,6 +14,8 @@
 %   conv_apply            - exact y = A*x for a kernel_conv operator
 %   kernel_nudft          - F5: Cauchy-like form of the type-II NUDFT
 %   kernel_toeplitz       - F6: Cauchy-like form of a Toeplitz matrix
+%   kernel_gravity        - 1-D gravity surveying kernel (midpoint rule)
+%   kernel_section        - 2-D gravity on a section of cells below a line of stations
 %   hss_from_kernel       - nested-ID HSS construction from an entry evaluator (O(n) proxy mode)
 %
 % Generator edits

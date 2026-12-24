@@ -9,7 +9,7 @@ function K = kernel_nudft(xs, N)
 xs = xs(:); m = numel(xs);
 grid = (0:N-1)'/N;
 z = exp(2i*pi*xs); wl = exp(2i*pi*grid);
-a = 2i*sin(pi*N*xs)/sqrt(N);
+a = 2i*sin(pi*mod(N*xs, 2))/sqrt(N);
 b = (-1).^(0:N-1)' .* exp(2i*pi*grid);
 K.m = m; K.n = N; K.xs = xs;
 K.ent = @(I,J) dirichlet(xs(I), grid(J), N);
@@ -21,8 +21,10 @@ K.name = 'nudft_cauchy';
 end
 
 function C = dirichlet(x, g, N)
+% sin(pi N u) is evaluated as sin(pi mod(N u, 2)): for large N u, pi*N*u would
+% carry a rounding error of about N u eps in the argument
 u = x - g.';
-num = sin(pi*N*u); den = sin(pi*u);
+num = sin(pi*mod(N*u, 2)); den = sin(pi*u);
 C = exp(-1i*pi*u) .* num ./ (den*sqrt(N));
 small = abs(den) < 1e-14;
 C(small) = sqrt(N);

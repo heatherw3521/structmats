@@ -9,10 +9,11 @@ classdef hss
     %   The 'librla' options need librla (github.com/agillman20/librla).
     %
     %   Supported: H*X, X*H, s*H, H/s, -H, H1+H2, H1-H2, H1*H2 (sums and
-    %   products are recompressed; see compress), H\b (square solve,
-    %   minimum-norm wide solve, least-squares tall solve; factors kept
-    %   with H), B/H, minnorm, tikhonov, H', H.', H(I,J), full, size, end,
-    %   compress, normest, spy, clearfactors.
+    %   products are recompressed; see compress, and mtimes(H1, H2, tol)
+    %   to set the tolerance of a product), H\b (square solve, minimum-norm
+    %   wide solve, least-squares tall solve; factors kept with H), B/H,
+    %   minnorm, tikhonov, H', H.', H(I,J), full, size, end, compress,
+    %   normest, spy, clearfactors.
     %
     %   The matrix is stored as a binary tree: every node holds its four
     %   blocks A11, A12, A21, A22; diagonal leaves hold dense blocks D, and
