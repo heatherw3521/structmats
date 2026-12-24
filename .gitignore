@@ -1,0 +1,11 @@
+.DS_Store
+*.asv
+
+# internal testing and benchmark scripts (not part of the package)
+/internal/
+
+# local working material, not part of the package
+/notes/
+/HSS_*.pdf
+/hss_examples/minnorm_paper/
+/hss_examples/demos/*.log
